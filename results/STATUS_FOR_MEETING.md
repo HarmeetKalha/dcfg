@@ -1,17 +1,27 @@
 # STATUS FOR MEETING (auto-generated)
 
-Generated Tue 24 Nov 10:47 IST by `ops/jobs/meeting_status.py`. Meeting: Tue 24 Nov 08:30 IST. All times IST.
+Generated Wed 02 Dec 20:21 IST by `ops/jobs/meeting_status.py`. Meeting: Tue 24 Nov 08:30 IST. All times IST.
 
-Last commit: 25c272f after dfd_lumen2_uncond: DFD lumen2_uncond: frame AUC clean 0.8722, mixed_heavy 0.6605
+Last commit: bd8748b Queue DFD evals for EfficientNet-B4, F3-Net, UCF after the gate ablation
 
 ## Queue and ETA
+
+### Runner: LUMEN2-nogate (alive: yes)
+- `lumen2ng_smoke`: done
+- `lumen2_nogate_train`: pending, ETA Wed 02 Dec 21:21 IST
+- `nogate_eval`: pending, ETA Wed 02 Dec 22:21 IST
+- `dfd_lumen2_nogate`: pending, ETA Wed 02 Dec 23:21 IST
+- `gate_ablation_clip`: pending, ETA Thu 03 Dec 00:21 IST
+- `dfd_base_efficientnetb4`: pending, ETA Thu 03 Dec 00:51 IST
+- `dfd_base_f3net`: pending, ETA Thu 03 Dec 01:51 IST
+- `dfd_base_ucf`: pending, ETA Thu 03 Dec 02:51 IST
 
 ### Runner: LUMEN-uncond (alive: yes)
 - `lumen2u_smoke`: done
 - `lumen2_uncond_train`: done
 - `uncond_eval`: done
 - `dfd_lumen2_uncond`: done
-- `uncond_report`: RUNNING: running; ETA Tue 24 Nov 10:57 IST
+- `uncond_report`: done
 
 ### Runner: meeting (alive: yes)
 - `gate_heatmaps_lumen1`: done
@@ -44,7 +54,7 @@ Last commit: 25c272f after dfd_lumen2_uncond: DFD lumen2_uncond: frame AUC clean
 - `bg_recrop_dfd`: done
 - `bg_dfb_pre_dfd`: done
 
-LUMEN-uncond queue estimated finish (assuming the earliest patience stop): Tue 24 Nov 10:57 IST
+LUMEN-uncond queue estimated finish (assuming the earliest patience stop): Wed 02 Dec 20:21 IST
 
 ## Finished results
 
