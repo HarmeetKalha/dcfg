@@ -25,6 +25,11 @@ input of BOTH the DCT gate and the LayerNorm generator is ONE learned constant v
 the same gate weights and the same LayerNorm shift. The sensor still runs and trains with its damage loss (its outputs are just not
 used for conditioning). ``const`` is drawn from N(0, 1) with its own generator (seed 42), so the global RNG and thus the
 initialisation of every other part is unchanged; the zero-initialised last layers keep step 0 == GenD.
+
+**lumen2_nogate** (``use_gate=False``, docs/DECISIONS.md 2026-12-02): identical model WITHOUT the DCT gate: the resized 224 view goes
+straight to CLIP (no DCT / gate / inverse DCT); ``front`` returns all-ones gate weights so the trainer's gate penalty is exactly 0.
+The gate module is still constructed once and then discarded, so the global RNG and hence the initialisation of the sensor and the
+LN generator are bit-identical to LUMEN2.
 """
 from __future__ import annotations
 
@@ -141,7 +146,7 @@ class LnGenerator(nn.Module):
 class Lumen2Model(nn.Module):
     """GenD + sensor + DCT gate + conditional LayerNorm. See the module docstring."""
 
-    def __init__(self, base: GendCLIP, sensor: DamageSensor | None = None, conditioning: str = "sensor") -> None:
+    def __init__(self, base: GendCLIP, sensor: DamageSensor | None = None, conditioning: str = "sensor", use_gate: bool = True) -> None:
         super().__init__()
         if conditioning not in CONDITIONING:
             raise ValueError(f"conditioning must be one of {CONDITIONING}, got {conditioning!r}")
@@ -152,7 +157,9 @@ class Lumen2Model(nn.Module):
         assert all(m.normalized_shape == (dim,) for m in self.cond_lns)
         self.sensor = sensor if sensor is not None else DamageSensor()
         self.dct = BlockDCT()
-        self.gate = FrequencyGate(use_sensor=True, embed_dim=EMBED_DIM)
+        self.use_gate = use_gate
+        gate = FrequencyGate(use_sensor=True, embed_dim=EMBED_DIM)  # built even without gate: same RNG draws as LUMEN2
+        self.gate = gate if use_gate else None
         self.gen = LnGenerator(len(self.cond_lns), dim)
         if conditioning == "constant":  # LUMEN-uncond: own generator -> global RNG (other parts' init) untouched
             g = torch.Generator().manual_seed(CONST_SEED)
@@ -172,7 +179,7 @@ class Lumen2Model(nn.Module):
         return cls.is_gend_name(name) or name.startswith(("sensor.", "gate.", "gen.")) or name == "const"
 
     def part_param_counts(self) -> dict[str, int]:
-        n = lambda m: sum(p.numel() for p in m.parameters())  # noqa: E731
+        n = lambda m: sum(p.numel() for p in m.parameters()) if m is not None else 0  # noqa: E731
         gend = sum(p.numel() for k, p in self.named_parameters() if self.is_gend_name(k))
         return {"gend_trainable (LayerNorms + head, = GenD-aug)": gend, "sensor": n(self.sensor), "gate (MLP + 2 LN)": n(self.gate),
                 "ln_generator (MLP + U,V)": n(self.gen),
@@ -195,6 +202,8 @@ class Lumen2Model(nn.Module):
         crop, img = unpack_views(x)
         with torch.autocast(device_type=x.device.type, enabled=False):
             sens = self.sensor(crop.float())  # embedding, presence logits, strength: all fp32
+            if not self.use_gate:  # lumen2_nogate: CLIP sees the damaged resized image unchanged
+                return sens, torch.ones(x.shape[0], 3, 8, 8, device=x.device), img.float()
             coef = self.dct(rgb_to_ycbcr(img.float()))
             energy, emb = self.cond_inputs(coef, sens)
             w = self.gate(energy, emb)
@@ -232,9 +241,9 @@ class Lumen2Model(nn.Module):
         return logits[:, 1] - logits[:, 0], sens, w
 
 
-def build_lumen2(device: str = "cpu", base: GendCLIP | None = None, conditioning: str = "sensor") -> Lumen2Model:
+def build_lumen2(device: str = "cpu", base: GendCLIP | None = None, conditioning: str = "sensor", use_gate: bool = True) -> Lumen2Model:
     """Public GenD weights + fresh LUMEN parts (identity at init). ``conditioning="constant"`` = LUMEN-uncond."""
-    return Lumen2Model(base if base is not None else load_gend("cpu"), conditioning=conditioning).to(device)
+    return Lumen2Model(base if base is not None else load_gend("cpu"), conditioning=conditioning, use_gate=use_gate).to(device)
 
 
 # ------------------------------------------------------------------------------------------------ checkpoints

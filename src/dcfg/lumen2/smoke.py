@@ -69,7 +69,7 @@ def check_step0(trainer: Lumen2Trainer, n: int = 16) -> dict[str, Any]:
     imgs = [trainer.source.load(r) for r in recs]
     packed = torch.stack([torch.from_numpy(pack_views(i)).permute(2, 0, 1) for i in imgs]).float().div_(255.0).to(dev)
     x224 = torch.stack([torch.from_numpy(gend_resize(i)).permute(2, 0, 1) for i in imgs]).float().div_(255.0).to(dev)
-    fresh = build_lumen2("cpu", conditioning=str(trainer.cfg.get("conditioning", "sensor"))).to(dev).eval()  # step-0 LUMEN2 (public GenD weights + zero-init parts), independent of the trained one
+    fresh = build_lumen2("cpu", conditioning=str(trainer.cfg.get("conditioning", "sensor")), use_gate=bool(trainer.cfg.get("use_gate", True))).to(dev).eval()  # step-0 LUMEN2 (public GenD weights + zero-init parts), independent of the trained one
     gend = load_gend(str(dev)).eval()
     lg, zg = gend.features(x224)
     ll, zl, _, w = fresh.forward_train(packed)

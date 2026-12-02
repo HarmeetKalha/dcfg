@@ -70,7 +70,7 @@ def test_state_roundtrip_and_eval_loader_detects_uncond(tmp_path, monkeypatch):
         M.load_trainable(tiny("sensor"), sd)
     from dcfg.lumen2 import evaluate_lumen2 as E
     torch.save({"trainable": sd, "epoch": 1}, tmp_path / "t.pt")
-    monkeypatch.setattr(E, "build_lumen2", lambda dev, conditioning="sensor": M.Lumen2Model(TinyBase(), conditioning=conditioning))
+    monkeypatch.setattr(E, "build_lumen2", lambda dev, conditioning="sensor", use_gate=True: M.Lumen2Model(TinyBase(), conditioning=conditioning, use_gate=use_gate))
     got, meta = E.load_lumen2(tmp_path / "t.pt", "cpu")
     assert got.conditioning == "constant" and torch.equal(got.const, m.const) and meta == {"epoch": 1}
 

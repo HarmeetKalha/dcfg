@@ -78,7 +78,7 @@ class Lumen2Trainer(GendAugTrainer):
         self.expected_gend_trainable = expected_gend_trainable
         self.now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         cond = str(cfg.get("conditioning", "sensor"))  # "constant" = LUMEN-uncond control
-        super().__init__(cfg, run_dir, model_fn or (lambda: build_lumen2("cpu", conditioning=cond)), source, expected_trainable=None)
+        super().__init__(cfg, run_dir, model_fn or (lambda: build_lumen2("cpu", conditioning=cond, use_gate=bool(cfg.get("use_gate", True)))), source, expected_trainable=None)
         self.deadline = datetime.fromisoformat(str(cfg.get("monday_deadline_utc", MONDAY_DEADLINE_UTC.isoformat())))
         self.part_counts = self.model.part_param_counts()
 
@@ -124,6 +124,13 @@ class Lumen2Trainer(GendAugTrainer):
     def _end_of_epoch(self, epoch: int) -> None:
         super()._end_of_epoch(epoch)
         st = self.st
+        if self.cfg.get("save_every_epoch"):  # local per-epoch trainable weights (runs/<run>/epochs/, never committed)
+            d = self.run_dir / "epochs"
+            d.mkdir(exist_ok=True)
+            torch.save({"trainable": self._trainable_state(), "epoch_1based": epoch + 1, "val_mean_auc": st["history"][-1]["val_mean_auc"]},
+                       d / f"epoch_{epoch + 1:02d}.pt")
+        if self.cfg.get("notify_every_epoch"):
+            self._epoch_ping(epoch + 1)
         finished = bool(st["stopped"]) or st["epoch"] >= int(self.cfg["max_epochs"])
         fails = self.run_dir / "monday_failures.txt"
         n_fail = len(fails.read_text().splitlines()) if fails.exists() else 0
@@ -197,6 +204,24 @@ class Lumen2Trainer(GendAugTrainer):
         recs = src.records("test", condition_comp(cond))
         return frame_auc([r.label for r in recs], [pk[r.key] for r in recs])
 
+    def _epoch_ping(self, ep: int) -> None:
+        """One ntfy line per epoch: val AUC, best so far, patience, LUMEN2 at the same epoch (never raises)."""
+        try:
+            import csv
+
+            st = self.st
+            ref = {}
+            p = RUNS_ROOT / "lumen2_train" / "metrics.csv"
+            if p.exists():
+                ref = {int(r["epoch"]): float(r["val_mean_auc"]) for r in csv.DictReader(p.open())}
+            v = st["history"][-1]["val_mean_auc"]
+            msg = (f"{self.cfg['run_id']} epoch {ep}/{self.cfg['max_epochs']}: val {v:.4f} (LUMEN2 ep{ep} {ref.get(ep, float('nan')):.4f}); "
+                   f"best ep {st['best_epoch'] + 1} {st['best']:.4f}; patience {st['bad']}/{self.cfg['patience']}" + ("; STOPPING" if st["stopped"] else ""))
+            subprocess.run([str(REPO_ROOT / "ops/notify.sh"), msg, f"DCFG {self.cfg['run_id']}"], timeout=60,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        except Exception:  # noqa: BLE001
+            pass
+
     @staticmethod
     def _publish(job: str, summary: str) -> None:
         """Status file + commit + push + one ntfy line via ops/jobs/after_job.sh (never raises)."""
@@ -208,7 +233,7 @@ class Lumen2Trainer(GendAugTrainer):
 
     def _finalize(self) -> dict[str, Any]:
         res = super()._finalize()
-        res |= {"model": "lumen2" if self.model.conditioning == "sensor" else "lumen2_uncond", "conditioning": self.model.conditioning, "part_params": self.part_counts, "w_damage": float(self.cfg.get("w_damage", W_DAMAGE)),
+        res |= {"model": str(self.cfg["run_id"]), "conditioning": self.model.conditioning, "use_gate": self.model.use_gate, "part_params": self.part_counts, "w_damage": float(self.cfg.get("w_damage", W_DAMAGE)),
                 "w_gate_penalty": float(self.cfg.get("w_gate_penalty", GATE_PENALTY))}
         (self.run_dir / "done.json").write_text(json.dumps(res, indent=2))
         return res
