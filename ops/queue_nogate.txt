@@ -8,3 +8,9 @@ after_nogate_eval | ops/jobs/after_job.sh nogate_eval #noheartbeat
 dfd_lumen2_nogate | test -f runs/lumen2_nogate_train/DONE && third_party/GenD/.venv/bin/python -I -m dcfg.lumen2.evaluate_lumen2 --run lumen2_nogate --trainable runs/lumen2_nogate_train/best_trainable.pt --conditions clean,mixed_heavy --out-dir results/dfd --crops-root /home/harmeet/data/gend_crops_dfd --json /home/harmeet/data/gend_crops_dfd/DFD.json #noheartbeat
 after_dfd_lumen2_nogate | ops/jobs/after_job.sh dfd_lumen2_nogate #noheartbeat
 gate_ablation_clip | test -f runs/nogate_eval/DONE && test -f runs/dfd_lumen2_nogate/DONE && .venv/bin/python -m dcfg.lumen2.gate_ablation_clip && ops/jobs/after_job.sh gate_ablation_clip "$(cat results/lumen2/gate_ablation_clip_line.txt)" #noheartbeat
+dfd_base_efficientnetb4 | .venv/bin/python -m dcfg.eval.evaluate --run base_efficientnetb4 --detector efficientnetb4 --conditions clean,mixed_heavy --split test --out-dir results/dfd --json /home/harmeet/data/dfd_frames/DFD/DFD.json --frames-root /home/harmeet/data/dfd_frames/DFD #noheartbeat
+after_dfd_base_efficientnetb4 | ops/jobs/after_job.sh dfd_base_efficientnetb4 #noheartbeat
+dfd_base_f3net | .venv/bin/python -m dcfg.eval.evaluate --run base_f3net --detector f3net --conditions clean,mixed_heavy --split test --out-dir results/dfd --json /home/harmeet/data/dfd_frames/DFD/DFD.json --frames-root /home/harmeet/data/dfd_frames/DFD #noheartbeat
+after_dfd_base_f3net | ops/jobs/after_job.sh dfd_base_f3net #noheartbeat
+dfd_base_ucf | .venv/bin/python -m dcfg.eval.evaluate --run base_ucf --detector ucf --conditions clean,mixed_heavy --split test --out-dir results/dfd --json /home/harmeet/data/dfd_frames/DFD/DFD.json --frames-root /home/harmeet/data/dfd_frames/DFD #noheartbeat
+after_dfd_base_ucf | ops/jobs/after_job.sh dfd_base_ucf #noheartbeat
