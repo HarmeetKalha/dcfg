@@ -1,0 +1,10 @@
+# CLIP gate ablation (docs/DECISIONS.md 2026-12-02). GPU runner: DCFG_QUEUE_FILE=ops/queue_nogate.txt (runs root runs/).
+lumen2ng_smoke | third_party/GenD/.venv/bin/python -I -m dcfg.lumen2.smoke --config configs/train/lumen2_nogate.yaml --md results/lumen2/nogate_smoke.md --name LUMEN2-nogate #noheartbeat
+after_lumen2ng_smoke | ops/jobs/after_job.sh lumen2ng_smoke #noheartbeat
+lumen2_nogate_train | test -f runs/lumen2ng_smoke/PASS && DCFG_SUP_NAME=LUMEN2-nogate ops/jobs/retry_supervised.sh 10 third_party/GenD/.venv/bin/python -I -m dcfg.lumen2.train --config configs/train/lumen2_nogate.yaml #noheartbeat
+after_lumen2_nogate_train | ops/jobs/after_job.sh lumen2_nogate_train #noheartbeat
+nogate_eval | test -f runs/lumen2_nogate_train/DONE && third_party/GenD/.venv/bin/python -I -m dcfg.lumen2.evaluate_lumen2 --run lumen2_nogate --trainable runs/lumen2_nogate_train/best_trainable.pt --conditions all --out-dir results/lumen2/lumen2_nogate #noheartbeat
+after_nogate_eval | ops/jobs/after_job.sh nogate_eval #noheartbeat
+dfd_lumen2_nogate | test -f runs/lumen2_nogate_train/DONE && third_party/GenD/.venv/bin/python -I -m dcfg.lumen2.evaluate_lumen2 --run lumen2_nogate --trainable runs/lumen2_nogate_train/best_trainable.pt --conditions clean,mixed_heavy --out-dir results/dfd --crops-root /home/harmeet/data/gend_crops_dfd --json /home/harmeet/data/gend_crops_dfd/DFD.json #noheartbeat
+after_dfd_lumen2_nogate | ops/jobs/after_job.sh dfd_lumen2_nogate #noheartbeat
+gate_ablation_clip | test -f runs/nogate_eval/DONE && test -f runs/dfd_lumen2_nogate/DONE && .venv/bin/python -m dcfg.lumen2.gate_ablation_clip && ops/jobs/after_job.sh gate_ablation_clip "$(cat results/lumen2/gate_ablation_clip_line.txt)" #noheartbeat

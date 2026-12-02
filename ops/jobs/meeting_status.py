@@ -19,7 +19,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 IST = timezone(timedelta(hours=5, minutes=30))
 #: (runner label, runs root, queue file)
-RUNNERS = [("LUMEN-uncond", REPO / "runs", REPO / "ops/queue_uncond.txt"), ("meeting", REPO / "runs", REPO / "ops/queue_meeting.txt"), ("background (DFD)", REPO / "runs_bg", REPO / "ops/queue_dfd_bg.txt")]
+RUNNERS = [("LUMEN2-nogate", REPO / "runs", REPO / "ops/queue_nogate.txt"), ("LUMEN-uncond", REPO / "runs", REPO / "ops/queue_uncond.txt"), ("meeting", REPO / "runs", REPO / "ops/queue_meeting.txt"), ("background (DFD)", REPO / "runs_bg", REPO / "ops/queue_dfd_bg.txt")]
 #: planning estimate in minutes for jobs that have not started (training ones are refined from measurements)
 PLAN_MIN = {"gate_heatmaps_lumen1": 20, "sensor_train": 95, "sensor_eval": 25, "lumen_nogate_xception": 11 * 60, "eval_lumen_nogate_xception": 35,
             "gate_ablation": 5, "lumen2_smoke": 45, "lumen2_train": 27 * 60, "lumen2_eval": 120, "lumen2_bench": 5,

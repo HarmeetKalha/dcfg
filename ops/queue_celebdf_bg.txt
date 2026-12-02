@@ -1,0 +1,2 @@
+# Celeb-DF (CPU/network only; links in ~/.celebdf_links, never logged). Runner: DCFG_QUEUE_FILE=ops/queue_celebdf_bg.txt DCFG_RUNS_ROOT=runs_bg
+bg_dl_celebdf_v2 | ops/jobs/dl_celebdf_v2.sh #noheartbeat
